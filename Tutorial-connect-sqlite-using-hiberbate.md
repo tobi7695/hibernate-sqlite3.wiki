@@ -154,14 +154,165 @@ Add 'resources' folder as shown in the screenshot below
 
 * ### Add SQLiteDialect
 
-Copy from attached source code or download  and add under package 'org.hibernate.dialect' in your project.
+Copy from attached source code or download [SQLiteDialect ](https://github.com/gwenn/sqlite-dialect/blob/master/src/main/java/org/hibernate/dialect/SQLiteDialect.java) and add under package 'org.hibernate.dialect' in your project.
 
 **Note :**
 dialect is used to help hibernate framework to create underlying database specific SQL query. 
 
+* ### Write Entity class
 
-Add SQLiteDialect
+Create a class 'Contact' under the package 'com.srccodes.example.hibernate' and copy the following content.
 
-Copy from attached source code or download SQLiteDialect and add under package 'org.hibernate.dialect' in your project.
-Note :
-dialect is used to help hibernate framework to create underlying database specific SQL query. 
+_File: Contact.java_
+
+```
+package com.srccodes.example.hibernate;
+ 
+import javax.persistence.Entity;
+import javax.persistence.Id;
+import javax.persistence.Table;
+ 
+/**
+ * The persistent class for the contact database table.
+ * 
+ */
+@Entity
+@Table(name = "contact")
+public class Contact {
+    private Integer id;
+    private String name;
+    private String email;
+ 
+    public Contact() {
+ 
+    }
+ 
+    public Contact(Integer id, String name, String email) {
+        this.id = id;
+        this.name = name;
+        this.email = email;
+    }
+ 
+    @Id
+    public Integer getId() {
+        return this.id;
+    }
+ 
+    public void setId(Integer id) {
+        this.id = id;
+    }
+ 
+    public String getName() {
+        return this.name;
+    }
+ 
+    public void setName(String name) {
+        this.name = name;
+    }
+ 
+    public String getEmail() {
+        return email;
+    }
+ 
+    public void setEmail(String email) {
+        this.email = email;
+    }
+}
+```
+
+As we have set 'hibernate.hbm2ddl.auto' property in 'hibernate.cfg.xml' file, hibernate will generate the schema for the first time and for every change of the schema based on the annotation we write in the 'Contact' class.
+
+Annotation '@Table(name = "contact")' will create a table named as'contact' in the SQLite database. As 'id' field of 'Contact' class is annotated as '@Id' so 'id' will be the primary key for the generated table 'contact'. 
+
+* ### Interact with database using Hibernate API
+
+Copy the following code to 'App' class of package 'com.srccodes.example.hibernate'.
+
+package com.srccodes.example.hibernate;
+ 
+```
+import java.util.List;
+import java.util.Properties;
+ 
+import org.hibernate.HibernateException;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
+import org.hibernate.cfg.Configuration;
+import org.hibernate.service.ServiceRegistry;
+import org.hibernate.service.ServiceRegistryBuilder;
+ 
+/**
+ * Hello world!
+ * 
+ */
+public class App {
+    private static SessionFactory sessionFactory = null;  
+    private static ServiceRegistry serviceRegistry = null;  
+       
+    private static SessionFactory configureSessionFactory() throws HibernateException {  
+        Configuration configuration = new Configuration();  
+        configuration.configure();  
+         
+        Properties properties = configuration.getProperties();
+         
+        serviceRegistry = new ServiceRegistryBuilder().applySettings(properties).buildServiceRegistry();          
+        sessionFactory = configuration.buildSessionFactory(serviceRegistry);  
+         
+        return sessionFactory;  
+    }
+     
+    public static void main(String[] args) {
+        // Configure the session factory
+        configureSessionFactory();
+         
+        Session session = null;
+        Transaction tx=null;
+         
+        try {
+            session = sessionFactory.openSession();
+            tx = session.beginTransaction();
+             
+            // Creating Contact entity that will be save to the sqlite database
+            Contact myContact = new Contact(3, "My Name", "my_email@email.com");
+            Contact yourContact = new Contact(24, "Your Name", "your_email@email.com");
+             
+            // Saving to the database
+            session.save(myContact);
+            session.save(yourContact);
+             
+            // Committing the change in the database.
+            session.flush();
+            tx.commit();
+             
+            // Fetching saved data
+            List<Contact> contactList = session.createQuery("from Contact").list();
+             
+            for (Contact contact : contactList) {
+                System.out.println("Id: " + contact.getId() + " | Name:"  + contact.getName() + " | Email:" + contact.getEmail());
+            }
+             
+        } catch (Exception ex) {
+            ex.printStackTrace();
+             
+            // Rolling back the changes to make the data consistent in case of any failure 
+            // in between multiple database write operations.
+            tx.rollback();
+        } finally{
+            if(session != null) {
+                session.close();
+            }
+        }
+    }
+}
+```
+
+* ### Final project structure
+
+After doing all the changes the overall project structure will look like this
+
+![](http://cdn.srccodes.com/c/072012/7/10.png)
+
+* ### Run Your Code
+
+Right click on 'App.java' and select from context menu 'Run As' --> 'Java Application'.
